@@ -1,0 +1,284 @@
+{
+  "schema_version": "1.0",
+  "generator": "dns-scan test",
+  "generated_at": "2026-01-02T03:04:06Z",
+  "scans": [
+    {
+      "id": "scan-001",
+      "kind": "scan",
+      "domain": "d.com",
+      "status": "completed",
+      "options": {
+        "records": true,
+        "discovery": false,
+        "audit": false,
+        "intelligence": false,
+        "types": [
+          "A",
+          "TXT"
+        ]
+      },
+      "started_at": "2026-01-02T03:04:05Z",
+      "finished_at": "2026-01-02T03:04:06.5Z",
+      "records": [
+        {
+          "name": "d.com",
+          "type": "TXT",
+          "status": "NOERROR",
+          "records": [
+            {
+              "domain": "d.com",
+              "type": "TXT",
+              "class": "IN",
+              "ttl": 60,
+              "value": "=HYPERLINK(\"x\")",
+              "resolver": "r",
+              "transport": "udp",
+              "rcode": 0,
+              "duration_ms": 1,
+              "cached": false,
+              "timestamp": "2026-01-02T03:04:05Z"
+            },
+            {
+              "domain": "d.com",
+              "type": "TXT",
+              "class": "IN",
+              "ttl": 60,
+              "value": "<script>alert(1)</script>\u001b[2J",
+              "resolver": "r",
+              "transport": "udp",
+              "rcode": 0,
+              "duration_ms": 0,
+              "cached": false,
+              "timestamp": "2026-01-02T03:04:05Z"
+            }
+          ],
+          "resolver": "r",
+          "duration_ms": 12.35,
+          "authenticated": true
+        },
+        {
+          "name": "d.com",
+          "type": "AAAA",
+          "status": "NOERROR",
+          "records": [],
+          "duration_ms": 0,
+          "authenticated": false
+        }
+      ],
+      "discovery": {
+        "domain": "d.com",
+        "assets": [
+          {
+            "host": "www.d.com",
+            "domain": "d.com",
+            "ipv4": [
+              "192.0.2.1"
+            ],
+            "ipv6": [],
+            "cname_chain": [],
+            "dangling_cname": false,
+            "sources": [
+              "wordlist"
+            ],
+            "validated": true,
+            "discovered_at": "2026-01-02T03:04:05Z"
+          },
+          {
+            "host": "old.d.com",
+            "domain": "d.com",
+            "ipv4": [],
+            "ipv6": [],
+            "cname_chain": [
+              "gone.net"
+            ],
+            "dangling_cname": true,
+            "sources": [
+              "wordlist"
+            ],
+            "validated": false,
+            "discovered_at": "2026-01-02T03:04:05Z"
+          }
+        ],
+        "wildcards": [
+          {
+            "base": "x.d.com",
+            "values": [
+              "192.0.2.1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "name": "wordlist",
+            "found": 1
+          },
+          {
+            "name": "crt.sh",
+            "found": 0,
+            "error": "HTTP 502"
+          }
+        ],
+        "candidates": 10,
+        "suppressed_by_wildcard": 1,
+        "failed": 0,
+        "duration_ms": 0
+      },
+      "audit": {
+        "domain": "d.com",
+        "findings": [
+          {
+            "rule_id": "AXFR-001",
+            "rule_version": 1,
+            "severity": "HIGH",
+            "kind": "confirmed",
+            "category": "Nameservers",
+            "title": "Zone transfer is open to everyone",
+            "description": "The server returned the complete zone to this client. This discloses every host name in it.",
+            "asset": "ns1.d.com",
+            "evidence": [
+              "<script>alert(1)</script>"
+            ],
+            "remediation": "Restrict AXFR to your secondary servers by address and TSIG key.",
+            "timestamp": "2026-01-02T03:04:05Z"
+          }
+        ],
+        "counts": {
+          "CRITICAL": 0,
+          "HIGH": 1,
+          "INFO": 0,
+          "LOW": 0,
+          "MEDIUM": 0
+        },
+        "dnssec": {
+          "name": "d.com",
+          "status": "bogus",
+          "reason": "r",
+          "chain": [
+            {
+              "zone": ".",
+              "status": "secure",
+              "key_tags": [
+                1
+              ],
+              "algorithms": [
+                "RSASHA256"
+              ],
+              "ds_tags": [
+                1
+              ],
+              "detail": "ok"
+            }
+          ],
+          "signature_expires": "2026-01-02T03:04:05Z"
+        },
+        "duration_ms": 0
+      },
+      "intelligence": {
+        "target": "d.com",
+        "ips": [
+          {
+            "ip": "192.0.2.1",
+            "hosts": [
+              "www.d.com"
+            ],
+            "asn": 64500,
+            "as_name": "TEST",
+            "prefix": "192.0.2.0/24",
+            "country": "ZZ",
+            "registry": "x",
+            "allocated": "2020-01-01",
+            "ptr": [
+              "p.d.com"
+            ],
+            "forward_verified": false,
+            "provenance": {
+              "source": "test",
+              "retrieved_at": "2026-01-02T03:04:05Z",
+              "note": "n"
+            }
+          }
+        ],
+        "nameservers": [
+          {
+            "host": "ns1.d.com",
+            "ipv4": [
+              "192.0.2.3"
+            ],
+            "ipv6": [],
+            "asns": [
+              64500
+            ],
+            "prefixes": [
+              "192.0.2.0/24"
+            ],
+            "authoritative": true,
+            "soa_serial": 7,
+            "latency_ms": 1
+          }
+        ],
+        "address_families": [
+          {
+            "role": "web",
+            "ipv4": 1,
+            "ipv6": 0,
+            "ipv4_asns": [
+              64500
+            ],
+            "ipv6_asns": []
+          }
+        ],
+        "resolver_comparison": [
+          {
+            "name": "d.com",
+            "type": "A",
+            "consistent": false,
+            "answers": [
+              {
+                "resolver": "r",
+                "status": "NOERROR",
+                "values": [
+                  "192.0.2.1"
+                ],
+                "latency_ms": 0
+              }
+            ]
+          }
+        ],
+        "registration": {
+          "handle": "h",
+          "registrar": "Reg",
+          "created": "2020",
+          "updated": "2021",
+          "expires": "2030",
+          "status": [
+            "active"
+          ],
+          "nameservers": [
+            "ns1.d.com"
+          ],
+          "provenance": {
+            "source": "test",
+            "retrieved_at": "2026-01-02T03:04:05Z",
+            "note": "n"
+          }
+        },
+        "duration_ms": 0
+      },
+      "stats": {
+        "queries": 5,
+        "cache_hits": 1,
+        "coalesced": 0,
+        "retries": 0,
+        "failures": 0
+      },
+      "errors": [
+        {
+          "stage": "audit",
+          "target": "CAA",
+          "message": "timeout"
+        }
+      ]
+    }
+  ]
+}

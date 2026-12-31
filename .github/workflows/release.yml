@@ -1,0 +1,110 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  PKG: github.com/alptekinsunnetci/dns-scan/internal/app
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -timeout 10m ./internal/...
+      - name: Build
+        run: |
+          mkdir out
+          for t in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os=${t%/*} arch=${t#*/} ext=
+            [ "$os" = windows ] && ext=.exe
+            dir=$(mktemp -d)
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X $PKG.Version=${GITHUB_REF_NAME#v}" -o "$dir/dns-scan$ext" ./cmd/dns-scan
+            cp README.md README.tr.md LICENSE "$dir"
+            name=dns-scan-cli_${GITHUB_REF_NAME#v}_${os}_${arch}
+            if [ "$os" = windows ]; then (cd "$dir" && zip -q "$GITHUB_WORKSPACE/out/$name.zip" ./*)
+            else tar -C "$dir" -czf "out/$name.tar.gz" .; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli
+          path: out/*
+
+  # The desktop packages also contain the CLI, so that "dns-scan desktop" works.
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux/amd64
+            name: linux_amd64
+            flags: -tags webkit2_41
+          - os: windows-latest
+            platform: windows/amd64
+            name: windows_amd64
+          - os: macos-latest
+            platform: darwin/universal
+            name: macos_universal
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Build
+        run: |
+          flags="-s -w -X $PKG.Version=${GITHUB_REF_NAME#v}"
+          (cd cmd/dns-scan-desktop && go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.8 build \
+            -platform ${{ matrix.platform }} -trimpath -ldflags "$flags" ${{ matrix.flags }})
+          mkdir -p pkg out
+          cp -R cmd/dns-scan-desktop/build/bin/* pkg/
+          cp README.md README.tr.md LICENSE pkg/
+          export CGO_ENABLED=0
+          name=dns-scan-desktop_${GITHUB_REF_NAME#v}_${{ matrix.name }}
+          case "$RUNNER_OS" in
+            Windows)
+              go build -trimpath -ldflags "$flags" -o pkg/dns-scan.exe ./cmd/dns-scan
+              (cd pkg && 7z a -bd "../out/$name.zip" ./*) ;;
+            macOS)
+              GOARCH=amd64 go build -trimpath -ldflags "$flags" -o amd64 ./cmd/dns-scan
+              GOARCH=arm64 go build -trimpath -ldflags "$flags" -o arm64 ./cmd/dns-scan
+              lipo -create -output pkg/dns-scan amd64 arm64
+              ditto -c -k pkg "out/$name.zip" ;;
+            Linux)
+              go build -trimpath -ldflags "$flags" -o pkg/dns-scan ./cmd/dns-scan
+              tar -C pkg -czf "out/$name.tar.gz" . ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: out/*
+
+  publish:
+    needs: [cli, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: cd out && sha256sum * > SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

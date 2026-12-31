@@ -1,28 +1,174 @@
-## Pingv4 DNS Checker
+# DNS-SCAN
 
-Pingv4 DNS Checker allows you to scan DNS records and subdomains of domain names, quickly and reliably identifying the IP addresses of each subdomain. Designed with a user-friendly CLI (Command Line Interface), this application is developed for system administrators, security experts, and all professionals who require precision in domain management.
+[![CI](https://github.com/alptekinsunnetci/dns-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/alptekinsunnetci/dns-scan/actions/workflows/ci.yml)
 
-### Key Features:
+Discover. Analyze. Understand.
 
-- **Fast Subdomain Scanning:** Simultaneously queries multiple subdomains and lists results quickly.
-- **Comprehensive DNS Support:** Accurately identifies the IP addresses of subdomains.
-- **User-Friendly Output:** Provides an easy-to-read, tab-aligned output format.
-- **Minimal and Efficient:** Lightweight structure free from unnecessary dependencies.
+[Türkçe](README.tr.md)
 
-### Use Cases:
+DNS-SCAN finds the DNS infrastructure of a domain, audits its security, maps its
+addresses to networks and tracks changes over time. It runs on Windows, macOS
+and Linux as a desktop application and as a command line tool. Both use the same
+engine, configuration and history.
 
-- DNS analysis to identify security vulnerabilities.
-- Verification of IP mappings for domain names and subdomains.
-- System administration and network configuration analyses.
+![Summary of a scan in the desktop application](docs/images/summary-en.png)
 
-This tool is provided by Pingv4.com and maintains its reliability and stability with a closed-source structure. Discover the most efficient and practical way to analyze your DNS infrastructure.
+| | |
+|---|---|
+| **Records** | 11 common record types by default, more on request, over UDP, TCP, DNS over TLS or DNS over HTTPS |
+| **Discovery** | Subdomains from a wordlist and, optionally, certificate transparency logs, with wildcard detection |
+| **Audit** | 61 rules for DNSSEC, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, CAA, MX, nameservers and dangling CNAMEs |
+| **Network** | ASN, prefix, reverse DNS, nameserver latency, IPv4/IPv6 coverage, resolver comparison, registration data |
+| **Monitoring** | Repeated scans, change history and webhooks |
+| **Reports** | Terminal, JSON, CSV and HTML |
 
-**Legal Notice:** The use of this software is entirely at the user's own risk. The user accepts full legal responsibility for any consequences arising from its use.
+## Use it only where you may
 
-### How to Use?
+Discovery and audits send many queries to infrastructure that belongs to
+someone. Scan only domains you own or have permission to assess. DNS-SCAN asks
+for confirmation, unless you pass `--authorized` or list the domain under
+`scope.authorized_domains`. Zone transfers are never tried unless you ask for
+them.
 
-Perform DNS scanning operations easily using simple CLI commands. Example usage:
+You use DNS-SCAN at your own risk and are responsible for how you use it.
 
-```bash
-dns-scan.exe --domain=google.com
+## Install
+
+Version 2 has no ready-made packages yet. Build it from source with Go 1.26 or
+newer:
+
+```sh
+git clone https://github.com/alptekinsunnetci/dns-scan
+cd dns-scan
+go build -o dist/ ./cmd/dns-scan
 ```
+
+The command line tool is a single file without dependencies.
+
+The desktop application also needs Node.js 20.19 or newer:
+
+```sh
+cd cmd/dns-scan-desktop
+go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.8 build
+```
+
+The result is in `cmd/dns-scan-desktop/build/bin`. Each system has its own web view:
+
+- **Windows:** WebView2. It is part of Windows 11 and of current Windows 10
+  installations. On Windows Server you may have to install the
+  [Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- **macOS:** included in the system. Building needs the Xcode command line tools.
+- **Linux:** GTK 3 and WebKitGTK. Building needs their development packages, for
+  example `libgtk-3-dev libwebkit2gtk-4.1-dev`. With WebKitGTK 4.1, add
+  `-tags webkit2_41` to the build command.
+
+The desktop application must be built on the system it is for. The command line
+tool can be built for any system, for example with `make cross`.
+
+`dns-scan desktop` opens the desktop application if both files are in the same
+directory.
+
+## Command line
+
+```sh
+dns-scan scan example.com                       # everything
+dns-scan records example.com --type A,MX,TXT    # look up records
+dns-scan discover example.com --passive         # find subdomains
+dns-scan audit example.com --axfr               # audit, including zone transfers
+dns-scan intelligence example.com               # networks and nameservers
+dns-scan resolver test                          # measure resolvers
+```
+
+Results are stored locally, except those of `records`:
+
+```sh
+dns-scan history
+dns-scan report scan-001 --output report.html   # or .json, .csv
+```
+
+`-f json` writes JSON to standard output, while notices go to standard error.
+The format is versioned and described in [docs/json-schema.md](docs/json-schema.md).
+
+### In scripts and pipelines
+
+```sh
+dns-scan audit example.com --authorized --fail-on high -f json > audit.json
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | The scan failed |
+| 2 | Wrong usage |
+| 3 | A finding reached the `--fail-on` severity |
+| 130 | Interrupted |
+
+### Monitoring
+
+```sh
+dns-scan monitor add example.com --every 6h --webhook https://hooks.example/dns
+dns-scan monitor run            # keeps running
+dns-scan monitor run --once     # for cron or the Windows Task Scheduler
+dns-scan monitor history example.com
+```
+
+Monitors also run while the desktop application is open.
+
+## Upgrading from v0.0.1
+
+Version 2 is a complete rewrite with new commands:
+
+| v0.0.1 | v2 |
+|---|---|
+| `dns-scan.exe --domain=example.com` | `dns-scan discover example.com` for subdomains, or `dns-scan scan example.com` for everything |
+
+The old program is still available as
+[release v0.0.1](https://github.com/alptekinsunnetci/dns-scan/releases/tag/v0.0.1).
+
+## Configuration
+
+`dns-scan config init` writes `~/.dns-scan/config.yaml` with the defaults.
+[configs/config.example.yaml](configs/config.example.yaml) explains every value.
+The history is in `~/.dns-scan/dns-scan.db`.
+
+DNS-SCAN sends at most 50 queries per second to one server and 150 in total by
+default. Public resolvers may stop answering clients that send much more.
+
+## What it contacts
+
+| Service | When | What it learns |
+|---|---|---|
+| The configured resolvers (default: 1.1.1.1, 8.8.8.8, 9.9.9.9) | always | the queried names |
+| Nameservers of the domain | audit, network | queries for the domain |
+| `mta-sts.<domain>` over HTTPS | audit | a policy download |
+| Team Cymru, over DNS | network | the IP addresses, through your resolver |
+| rdap.org and the registry | network, unless `--no-rdap` | the domain |
+| crt.sh and Cert Spotter | only with `--passive` | the domain |
+
+There is no telemetry.
+
+## Limits
+
+- Wordlist discovery finds only names that are in the wordlist or in public logs.
+  An empty result does not mean that there are no other hosts.
+- DKIM selectors cannot be listed. DNS-SCAN tries common ones; add yours with
+  `--dkim-selector`.
+- A check that could not be completed is reported as an error, not as a problem
+  of the domain.
+
+## Development
+
+```sh
+go test ./internal/...
+go test ./internal/reporting -update    # accept a changed JSON format
+```
+
+To work on the interface in a normal browser, build the frontend with
+`npm run build` in `cmd/dns-scan-desktop/frontend` and start
+`go run ./cmd/dns-scan-desktop/uidev`.
+
+[docs/architecture.md](docs/architecture.md) describes the packages.
+
+## License
+
+[MIT](LICENSE)

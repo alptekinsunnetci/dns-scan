@@ -1,0 +1,23 @@
+/dist/
+/dns-scan
+/dns-scan.exe
+*.test
+*.out
+
+# Desktop build
+/cmd/dns-scan-desktop/build/bin/
+/cmd/dns-scan-desktop/frontend/node_modules/
+/cmd/dns-scan-desktop/frontend/wailsjs/
+/cmd/dns-scan-desktop/frontend/package.json.md5
+# go:embed needs the directory, not its content
+/cmd/dns-scan-desktop/frontend/dist/*
+!/cmd/dns-scan-desktop/frontend/dist/.gitkeep
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+
+.DS_Store
+.idea/
+.vscode/

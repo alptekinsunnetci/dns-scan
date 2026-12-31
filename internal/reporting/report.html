@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>DNS-SCAN report{{range .Scans}} · {{.Domain}}{{end}}</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f7f7;--card:#fff;--ink:#14212b;--mute:#5a6b77;--line:#dce3e6;--accent:#0a6c86;
+--critical:#8f1239;--high:#b3261e;--medium:#96590a;--low:#0a6c86;--info:#5a6b77;--ok:#1b7a4b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1820;--card:#16222c;--ink:#e3ebef;--mute:#93a5b1;--line:#263642;--accent:#5cc4de;
+--critical:#ff8fab;--high:#ff8a80;--medium:#f0b45c;--low:#5cc4de;--info:#93a5b1;--ok:#62cf98}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:30px;line-height:1.2;margin:0;overflow-wrap:anywhere}h2{font-size:18px;margin:36px 0 10px}h3{font-size:15px;margin:0}
+p{margin:4px 0}.mute{color:var(--mute)}code,td.m,.ev{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:13px}
+.scan+.scan{margin-top:64px;padding-top:40px;border-top:2px solid var(--line)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse}th{font-weight:600;font-size:13px;color:var(--mute);text-align:left}
+th,td{padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}td.m{overflow-wrap:anywhere}
+.counts{display:flex;flex-wrap:wrap;gap:8px 24px;margin:14px 0 0;padding:0;list-style:none}.counts b{font-size:20px;margin-right:6px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:10px;break-inside:avoid}
+.f header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.sev{font-weight:700;font-size:13px}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.info{color:var(--info)}
+.ev{margin:8px 0 0;padding:0 0 0 16px;color:var(--mute);overflow-wrap:anywhere}.warn{color:var(--medium)}.ok{color:var(--ok)}
+footer{margin-top:48px;color:var(--mute);font-size:13px}
+@media print{body{background:#fff}main{max-width:none;padding:0}}
+</style>
+</head>
+<body><main>
+{{range .Scans}}<section class="scan">
+<h1>{{.Domain}}</h1>
+<p class="mute">{{time .StartedAt}} · {{.Status}} in {{took .}} · {{.Stats.Queries}} queries{{if .ID}} · {{.ID}}{{end}}</p>
+{{with .Audit}}{{$c := .Counts}}<ul class="counts">{{range severities}}<li class="{{lower .}}"><b>{{index $c .}}</b>{{lower .}}</li>{{end}}</ul>
+<h2>Findings</h2>
+{{range .Findings}}<article class="f"><header><span class="sev {{lower .Severity}}">{{.Severity}}</span><h3>{{.Title}}</h3><span class="mute"><code>{{.RuleID}}</code> {{.Asset}}</span></header>
+<p>{{.Description}}</p>{{if .Remediation}}<p><strong>Fix:</strong> {{.Remediation}}</p>{{end}}
+{{if .Evidence}}<ul class="ev">{{range .Evidence}}<li>{{.}}</li>{{end}}</ul>{{end}}</article>
+{{end}}{{with .DNSSEC}}<h2>DNSSEC chain of trust</h2><p>{{.Status}}: {{.Reason}}</p>
+<div class="wrap"><table><tr><th>Zone</th><th>Status</th><th>Algorithms</th><th>Detail</th></tr>
+{{range .Chain}}<tr><td class="m">{{.Zone}}</td><td>{{.Status}}</td><td>{{join .Algorithms ", "}}</td><td>{{.Detail}}</td></tr>{{end}}</table></div>{{end}}{{end}}
+{{if .Records}}<h2>Records</h2>
+<div class="wrap"><table><tr><th>Name</th><th>Type</th><th>TTL</th><th>Value</th></tr>
+{{range .Records}}{{range .Records}}<tr><td class="m">{{.Domain}}</td><td>{{.Type}}</td><td>{{.TTL}}</td><td class="m">{{.Value}}</td></tr>{{end}}{{end}}</table></div>
+{{with empty .Records}}<p class="mute">No records of type {{.}}.</p>{{end}}{{end}}
+{{with .Discovery}}<h2>Hosts ({{len .Assets}})</h2>
+{{if .Assets}}<div class="wrap"><table><tr><th>Host</th><th>Addresses</th><th>Alias of</th><th>Source</th></tr>
+{{range .Assets}}<tr><td class="m">{{.Host}}</td><td class="m">{{join .IPs ", "}}</td><td class="m">{{join .CNAMEs " → "}}{{if .Dangling}} <span class="warn">does not exist</span>{{end}}</td><td>{{join .Sources ", "}}</td></tr>{{end}}</table></div>{{end}}
+<p class="mute">{{.Candidates}} names checked.{{range .Wildcards}} Wildcard DNS at *.{{.Base}}.{{end}}{{if .Suppressed}} {{.Suppressed}} wildcard matches hidden.{{end}}</p>{{end}}
+{{with .Intelligence}}{{if .IPs}}<h2>Addresses</h2>
+<div class="wrap"><table><tr><th>IP</th><th>ASN</th><th>Prefix</th><th>Network</th><th>Reverse DNS</th><th>Hosts</th></tr>
+{{range .IPs}}<tr><td class="m">{{.IP}}</td><td>{{if .ASN}}AS{{.ASN}}{{end}}</td><td class="m">{{.Prefix}}</td><td>{{.ASName}}{{.Special}}</td><td class="m">{{join .PTR ", "}}</td><td class="m">{{join .Hosts ", "}}</td></tr>{{end}}</table></div>
+{{with index .IPs 0}}<p class="mute">Source: {{.Provenance.Source}}, retrieved {{time .Provenance.RetrievedAt}}.</p>{{end}}{{end}}
+{{if .Nameservers}}<h2>Nameservers</h2>
+<div class="wrap"><table><tr><th>Host</th><th>IPv4</th><th>IPv6</th><th>SOA serial</th><th>Latency</th></tr>
+{{range .Nameservers}}<tr><td class="m">{{.Host}}</td><td class="m">{{join .IPv4 ", "}}</td><td class="m">{{join .IPv6 ", "}}</td><td>{{.Serial}}</td><td>{{if .Error}}<span class="warn">{{.Error}}</span>{{else}}{{.Latency}}{{end}}</td></tr>{{end}}</table></div>{{end}}
+{{if .Resolvers}}<h2>Resolver comparison</h2>
+<div class="wrap"><table><tr><th>Type</th><th>Resolver</th><th>Latency</th><th>Answer</th></tr>
+{{range .Resolvers}}{{$t := .Type}}{{range .Answers}}<tr><td>{{$t}}</td><td class="m">{{.Resolver}}</td><td>{{.Latency}}</td><td class="m">{{if .Error}}{{.Error}}{{else if .Values}}{{join .Values ", "}}{{else}}{{.Status}}, no records{{end}}</td></tr>{{end}}{{end}}</table></div>{{end}}
+{{with .Registration}}<h2>Registration</h2><p>{{.Registrar}}</p><p class="mute">Created {{.Created}} · Expires {{.Expires}} · {{join .Status ", "}}</p><p class="mute">Source: {{.Provenance.Source}}, retrieved {{time .Provenance.RetrievedAt}}.</p>{{end}}{{end}}
+{{if .Errors}}<h2>Not completed</h2><ul>{{range .Errors}}<li class="warn">{{.Error}}</li>{{end}}</ul>{{end}}
+</section>{{end}}
+<footer>{{.Generator}} · generated {{time .GeneratedAt}} · output schema {{.SchemaVersion}}</footer>
+</main></body></html>
