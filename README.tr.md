@@ -34,7 +34,27 @@ DNS-SCAN'i kullanmanın riski ve nasıl kullandığınızın sorumluluğu size a
 
 ## Kurulum
 
-Sürüm 2 için henüz hazır paket yok. Go 1.26 veya üzeriyle kaynaktan derleyin:
+[Son sürümden](https://github.com/alptekinsunnetci/dns-scan/releases/latest) bir
+paket indirip açın:
+
+| Paket | İçerik | Sistemler |
+|---|---|---|
+| `dns-scan-desktop_…` | Masaüstü uygulaması ve komut satırı aracı | Windows ve Linux (x64), macOS (Intel ve Apple silicon) |
+| `dns-scan-cli_…` | Yalnızca komut satırı aracı | Windows, Linux ve macOS (x64 ve ARM64) |
+
+Sağlama toplamları `SHA256SUMS` dosyasındadır. Programlar imzalı olmadığı için
+Windows ve macOS ilk açılışta uyarır. macOS'ta uygulamaya Sistem Ayarları →
+Gizlilik ve Güvenlik bölümünden izin verin.
+
+Masaüstü uygulaması sistemin web görünümünü kullanır. macOS ve Windows 11'de
+hazır gelir. Windows Server'da
+[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+kurmanız gerekebilir. Linux'ta GTK 3 ve WebKitGTK 4.1 gerekir; örneğin
+`libgtk-3-0` ve `libwebkit2gtk-4.1-0` paketleri.
+
+### Kaynaktan derleme
+
+Go 1.26 veya üzeri gerekir:
 
 ```sh
 git clone https://github.com/alptekinsunnetci/dns-scan
@@ -51,17 +71,11 @@ cd cmd/dns-scan-desktop
 go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.8 build
 ```
 
-Sonuç `cmd/dns-scan-desktop/build/bin` klasörüne yazılır. Uygulama, sistemin
-kendi web görünümünü kullanır:
+Sonuç `cmd/dns-scan-desktop/build/bin` klasörüne yazılır. Bazı
+sistemlerde derlemek için ek araçlar gerekir:
 
-- **Windows:** WebView2. Windows 11'de ve güncel Windows 10 kurulumlarında
-  hazır gelir. Windows Server'da
-  [Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
-  kurmanız gerekebilir.
-- **macOS:** sistemle birlikte gelir. Derlemek için Xcode komut satırı araçları
-  gerekir.
-- **Linux:** GTK 3 ve WebKitGTK. Derlemek için geliştirme paketleri gerekir,
-  örneğin `libgtk-3-dev libwebkit2gtk-4.1-dev`. WebKitGTK 4.1 kullanıyorsanız
+- **macOS:** Xcode komut satırı araçları.
+- **Linux:** GTK 3 ve WebKitGTK geliştirme paketleri, örneğin `libgtk-3-dev libwebkit2gtk-4.1-dev`. WebKitGTK 4.1 kullanıyorsanız
   derleme komutuna `-tags webkit2_41` ekleyin.
 
 Masaüstü uygulaması, çalışacağı sistemde derlenmelidir. Komut satırı aracı ise

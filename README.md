@@ -34,8 +34,28 @@ You use DNS-SCAN at your own risk and are responsible for how you use it.
 
 ## Install
 
-Version 2 has no ready-made packages yet. Build it from source with Go 1.26 or
-newer:
+Download a package from the
+[latest release](https://github.com/alptekinsunnetci/dns-scan/releases/latest) and
+unpack it:
+
+| Package | Content | Systems |
+|---|---|---|
+| `dns-scan-desktop_…` | Desktop application and command line tool | Windows and Linux (x64), macOS (Intel and Apple silicon) |
+| `dns-scan-cli_…` | Command line tool only | Windows, Linux and macOS (x64 and ARM64) |
+
+`SHA256SUMS` lists the checksums. The programs are not signed, so Windows and
+macOS warn when you open them for the first time. On macOS, allow the
+application under System Settings → Privacy & Security.
+
+The desktop application uses the web view of the system. macOS includes it, as
+does Windows 11. On Windows Server you may have to install the
+[WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/). On
+Linux you need GTK 3 and WebKitGTK 4.1, for example the packages `libgtk-3-0`
+and `libwebkit2gtk-4.1-0`.
+
+### Build from source
+
+You need Go 1.26 or newer:
 
 ```sh
 git clone https://github.com/alptekinsunnetci/dns-scan
@@ -52,15 +72,12 @@ cd cmd/dns-scan-desktop
 go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.8 build
 ```
 
-The result is in `cmd/dns-scan-desktop/build/bin`. Each system has its own web view:
+The result is in `cmd/dns-scan-desktop/build/bin`. Some systems
+need more to build it:
 
-- **Windows:** WebView2. It is part of Windows 11 and of current Windows 10
-  installations. On Windows Server you may have to install the
-  [Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **macOS:** included in the system. Building needs the Xcode command line tools.
-- **Linux:** GTK 3 and WebKitGTK. Building needs their development packages, for
-  example `libgtk-3-dev libwebkit2gtk-4.1-dev`. With WebKitGTK 4.1, add
-  `-tags webkit2_41` to the build command.
+- **macOS:** the Xcode command line tools.
+- **Linux:** the development packages of GTK 3 and WebKitGTK, for example
+  `libgtk-3-dev libwebkit2gtk-4.1-dev`. With WebKitGTK 4.1, add `-tags webkit2_41` to the build command.
 
 The desktop application must be built on the system it is for. The command line
 tool can be built for any system, for example with `make cross`.
