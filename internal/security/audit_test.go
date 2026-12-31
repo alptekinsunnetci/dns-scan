@@ -6,6 +6,7 @@ import (
 	"net"
 	"slices"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -72,16 +73,16 @@ func TestAXFRNeedsOptIn(t *testing.T) {
 	w := dnstest.NewWorld()
 	w.Add(&dnstest.Zone{Name: "com"})
 	w.Add(&dnstest.Zone{Name: "d.com"}, "d.com. 60 IN NS ns.d.com.", "ns.d.com. 60 IN A 127.0.0.1")
-	transfers := 0
+	var transfers atomic.Int32
 	e := setup(t, func(q *dns.Msg, tcp bool) *dns.Msg {
 		if q.Question[0].Qtype == dns.TypeAXFR {
-			transfers++
+			transfers.Add(1)
 		}
 		return w.Handle(q, tcp)
 	})
 	a, _ := Audit(context.Background(), e, "d.com", Options{}, nil)
-	if transfers != 0 || rules(a)["AXFR-001"].RuleID != "" || rules(a)["AXFR-002"].RuleID != "" {
-		t.Errorf("%d transfers without opt-in", transfers)
+	if transfers.Load() != 0 || rules(a)["AXFR-001"].RuleID != "" || rules(a)["AXFR-002"].RuleID != "" {
+		t.Errorf("%d transfers without opt-in", transfers.Load())
 	}
 }
 
@@ -91,12 +92,8 @@ func TestLameOpenAndSilentServers(t *testing.T) {
 	w.Add(&dnstest.Zone{Name: "iana.org"}, "www.iana.org. 60 IN A 192.0.2.5")
 	w.Add(&dnstest.Zone{Name: "com"})
 	w.Add(&dnstest.Zone{Name: "d.com"}, "d.com. 60 IN NS ns1.d.com.", "ns1.d.com. 60 IN A 127.0.0.1", "d.com. 60 IN NS ns2.d.com.")
-	lame := false
 	e := setup(t, func(q *dns.Msg, tcp bool) *dns.Msg {
 		r := w.Handle(q, tcp)
-		if !q.RecursionDesired && lame {
-			r.Authoritative = false
-		}
 		if q.Question[0].Name == "www.iana.org." {
 			r.Authoritative = false
 		}
@@ -110,7 +107,6 @@ func TestLameOpenAndSilentServers(t *testing.T) {
 	if got["NS-006"].RuleID == "" || got["NS-009"].RuleID == "" || got["NS-004"].Asset != "ns2.d.com" {
 		t.Errorf("findings: %v", a.Findings)
 	}
-	lame = true
 	e2 := setup(t, func(q *dns.Msg, tcp bool) *dns.Msg {
 		r := w.Handle(q, tcp)
 		r.Authoritative = q.RecursionDesired
